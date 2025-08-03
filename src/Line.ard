@@ -1,0 +1,8 @@
+\import Paths
+
+\func ackermann (_ _ : Nat) : Nat
+  | 0, m => suc m
+  | suc n, 0 => ackermann n 1
+  | suc n, suc m => ackermann n (ackermann (suc n) m)
+
+\func test : ackermann 1 2 = 4 => idpe 4
