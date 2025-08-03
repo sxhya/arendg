@@ -1,8 +1,57 @@
-\import Paths
+\import Algebra.Algebra
+\import Algebra.Module
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Algebra.Ring.Local
+\import Arith.Rat
+\import HLevel
+\import Logic
+\import Logic.Meta
+\import Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths.Meta
+\import Set.Subset
 
-\func ackermann (_ _ : Nat) : Nat
-  | 0, m => suc m
-  | suc n, 0 => ackermann n 1
-  | suc n, suc m => ackermann n (ackermann (suc n) m)
+-- A line is a commutative algebra over Q
+\class Line \extends CAlgebra {
+  | R => RatField
 
-\func test : ackermann 1 2 = 4 => idpe 4
+  \func D_ (n : Nat) => NilpotentDeg n \this
+  \func D => D_ 2
+  \func Dinf => Nilpotent \this
+
+  
+
+  -- Axiom 1: For all g : D -> E, there is a unique b such that,
+  -- for all x, g(x) = g(0) + bx
+  -- In other words, all functions D -> E are linear
+  \type Ax1 => \Pi (g : D -> E) ->
+      Contr (Given (b : E) (\Pi (x : D) -> g x = g zroNilpotent + b * x))
+
+} \where {
+  \record Nilpotent (R : Ring) {
+    | \coerce x : R
+    | isNilpotent : IsNilpotent x
+  }
+
+  \record NilpotentDeg (n : Nat) \extends Nilpotent {
+    | nilpotent : pow x n = zro
+    | isNilpotent => inP (n, nilpotent)
+
+    \lemma sucNilpotent : pow x (suc n) = zro =>
+      rewrite nilpotent zro_*-left
+
+  } \where {
+    \func nilPotentSuc {R : Ring} {n : Nat} (x : NilpotentDeg n R) : NilpotentDeg (suc n) R =>
+      constructor x sucNilpotent
+
+    \func zroNilpotent {R : Ring} {n : Nat} : NilpotentDeg (suc n) R =>
+      constructor zro zro_*-right
+  }
+  \open NilpotentDeg (nilPotentSuc, zroNilpotent)
+}
+
+\class KockField \extends LocalCRing
