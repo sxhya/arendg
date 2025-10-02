@@ -1,0 +1,59 @@
+\import Equiv
+\import Equiv.Path
+\import Logic
+\import Logic.Meta
+\import Paths
+
+\class IdentitySystem \plevels obj <= pat (\classifying X : \Type obj) {
+  | \infix 5 ~ : X -> X -> \Type pat
+  | ~-refl {x : X} : x ~ x
+  | ~-to-path {x y : X} : x ~ y -> x = y
+  | ~-to-pathOver {x y : X} (p : x ~ y) : Path (\lam i => x ~ ~-to-path p i) ~-refl p
+
+  \func path-to-~ {x y : X} (p : x = y) : x ~ y => transport (_ ~) p ~-refl
+  \func ~-to-path-to-~ {x y : X} (p : x ~ y) : path-to-~ (~-to-path p) = p =>
+    \lam i => coe2 (\lam i => x ~ ~-to-path p i) i (~-to-pathOver p i) right
+
+  \func path-Equiv-~ {x y : X} : Equiv {x = y} {x ~ y} => pathEquiv (~) \lam {_} {_} =>
+    constructor path-to-~ ~-to-path ~-to-path-to-~
+
+  \func path-to-~-to-path {x y : X} (p : x = y) : ~-to-path (path-to-~ p) = p => path-Equiv-~.ret_f p
+
+  -- We get the J eliminator for ~
+  \func ~-Jl {x : X} (B : \Pi (x' : X) -> x ~ x' -> \Type) (b : B x ~-refl) {x' : X} (p : x ~ x') : B x' p =>
+    coe (\lam i => B (~-to-path p i) (~-to-pathOver p i)) b right
+}
+
+\data Replacement \plevels x <= yobj <= ypat
+  (X : \hType x)
+  (Y : IdentitySystem \levels (yobj,ypat) _)
+  (f : X -> Y) : \hType ypat
+  | incl X
+  | paths {x y : Replacement X Y f} (p : emb x ~ emb y) : x = y
+  \where {
+    \open IdentitySystem
+
+    \func emb (_ : Replacement X Y f) : Y
+      | incl x => f x
+      | paths p => ~-to-path p
+
+    \func embIsEmb : Embedding emb \cowith
+      | isEmb x y => \new Retraction {
+        | sec p i => paths (path-to-~ p) i
+        | f_sec p => path-to-~-to-path p
+      }
+
+    \func inclIsSurj : Surjection (incl {X} {Y} {f}) \cowith
+      | isSurjMap (y : Replacement X Y f) : ∃ (x : X) (incl x = y) \with {
+        | incl x => inP (x, idp)
+      }
+
+    \func embIsEquiv (fSurj : Surjection f) : ESEquiv emb \cowith
+      | isSurjMap y => \have (inP (x, fx=y)) => fSurj.isSurjMap y \in inP (incl x, fx=y)
+      | Embedding => embIsEmb
+
+    \func inclIsEquiv (fEmb : Embedding f) : ESEquiv (incl {X} {Y} {f}) \cowith
+      | isEmb _ _ => TwoOutOfThree.rightEmbedding (pmap incl)
+          (ESEquiv.fromEquiv embIsEmb.pmap-isEquiv) fEmb.pmap-isEquiv
+      | Surjection => inclIsSurj
+  }

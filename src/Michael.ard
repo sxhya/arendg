@@ -1,0 +1,21 @@
+\import Algebra.Monoid
+\import Logic
+\import Logic.Meta
+\import Meta
+
+\class MichaelNumbers \extends CancelCMonoid { -- There is no class for abelian semigroups yet in the lib yet
+  | \infixl 5 + : E -> E -> E -- So I axiomatize it myself
+  | +-comm {x y : E} : x + y = y + x
+  | +-assoc {x y z : E} : (x + y) + z = x + (y + z)
+  | ax-III (x : E) (y : Multiple x) : Multiple x (x + y)
+  | ax-V (x : E) (x /= 1) : ∃ (y : E) (Not (Multiple x y))
+  | ax-VI (x y : E) : x + y /= x
+
+  \func ax-IV (x y z : E) (_ : x /= y) : x * z /= y * z => \lam _ =>
+    contradiction {using (cancel_*-right z assumption : x = y)}
+  
+} \where {
+  \class Multiple {N : Monoid} (x : N) (\classifying y : N) {
+    | isMultiple : ∃ (m : N) (x * m = y)
+  }
+}

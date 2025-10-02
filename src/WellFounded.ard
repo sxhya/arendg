@@ -1,0 +1,202 @@
+\import Category (Cat, Iso)
+\import Category.Meta
+\import Equiv
+\import Equiv.Univalence
+\import Function
+\import Function.Meta
+\import HLevel
+\import Homotopy.Fibration
+\import Logic
+\import Logic.Meta
+\import Operations
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Set
+\import Set.Category
+\import Set.Hedberg
+
+\data Acc {E : \Type} (< : E -> E -> \Type) (x : E) : \Prop
+  | acc (f : ∀ (y : `< x) (Acc < y))
+  \where {
+    \func irrefl (x : E) (a : Acc < x) (x<x : x `<` x) : Empty \elim a
+      | acc f => irrefl x (f x x<x) x<x
+
+    \func elim (P : E -> \Type)
+      (Prec : ∀ (x : E) (∀ (y : `< x) (Acc < y ⨯ P y) -> P x))
+      (x : E) (a : Acc < x) : P x \elim a
+      | acc f => Prec x \lam y x<y => (f y x<y, elim P Prec y (f y x<y))
+  }
+
+\class WellFounded (E : \Type) {
+  | \infix 4 < : E -> E -> \Type
+  -- This is a proposition, but I mark it as a field because
+  -- I would like functions defined by well-founded induction to compute
+  \field accs (x : E) : Acc (<) x
+
+  -- Well-founded induction
+  \func elim (P : E -> \Type) (Prec : ∀ (x : E) (∀ (y : `< x) (P y) -> P x)) (x : E) : P x =>
+    Acc.elim P (\lam x f => Prec x \lam y y<x => (f y y<x).2) x (accs x)
+
+  \func irrefl {x : E} : Not (x < x) => Acc.irrefl x (accs x)
+}
+
+\class Ordinal \extends StrictPoset {
+  \field wf : WellFounded E (<)
+  | <-ext {x y : E} (\Pi (c : E) -> (c < x) <-> (c < y)) : x = y
+  | <-irreflexive => wf.irrefl
+
+  \func ToPoset : Poset E \cowith
+    | <= x y => ∀ {c : `< x} (c < y) -- Every c < x is also < y
+    | <=-refl => id
+    | <=-transitive x<=y y<=z {_} => y<=z o x<=y
+    | <=-antisymmetric x<=y y<=x => <-ext \lam c => (x<=y {c}, y<=x {c})
+  -- Note that despite having both a strict and non-strict order,
+  -- an ordinal is not, in general a biordered set constructively:
+  -- What fails is right-transtivity: "if x <= y < z, then x < z".
+  -- For example, the set of all ordinals is itself an ordinal
+  -- but if we take x, y, and z to be the ordinals P, 1, and 2
+  -- for any proposition P, we have P <= 1 < 2 but P < 2 iff P is decidable.
+  -- However, this does hold if we consider only *plump* ordinals
+} \where {
+  \use \level levelSet : isSet Ordinal =>
+    Set-lemma' R Rprop Rrefl \lam p => Simulation.toPath p.1 p.2
+    \where {
+      \func R (X Y : Ordinal) => \Sigma (Simulation X Y) (Simulation Y X)
+      \func Rprop {X Y : Ordinal} (p q : R X Y) : p = q =>
+        ext (Simulation.levelProp p.1 q.1, Simulation.levelProp p.2 q.2)
+      \func Rrefl {X : Ordinal} : R X X => (idSimulation, idSimulation)
+    }
+
+  \record Simulation \extends SetHom {
+    \override Dom : Ordinal
+    \override Cod : Ordinal
+    | pres-< {a b : Dom} : a < b -> func a < func b
+    | simulate' {a : Dom} {fb : Cod} (b<a : fb < func a) : ∃ (b : `< a) (func b = fb)
+
+    \lemma inj : ∀ a b (func a = func b -> a = b) =>
+      wf.elim (\lam a => ∀ b (func a = func b -> a = b)) \lam a rec_a b p =>
+        <-ext \lam c => (
+          \lam c<a => \case simulate' (rewriteI p (pres-< c<a) : func c < func b) \with {
+            | inP (c', c'<b, fc'=fc) => rewrite (rec_a c c<a c' (inv fc'=fc)) c'<b
+          },
+          \lam c<b => \case simulate' (rewrite p (pres-< c<b) : func c < func a) \with {
+            | inP (c', c'<a, fc'=fc) => rewriteI (rec_a c' c'<a c fc'=fc) c'<a
+          })
+
+    \lemma isEmb : Embedding func => Embedding.fromInjection \lam {a} {b} => inj a b
+
+    -- Using inj, we can untruncate the output of simulate'
+    \lemma simulate {a : Dom} {fb : Cod} (b<a : fb < func a) : Given (b : `< a) (func b = fb) =>
+      TruncP.remove (\lam p q => ext $ inj _ _ $ p.3 *> inv q.3) (simulate' b<a)
+
+    \lemma reflect-< {a b : Dom} (p : func a < func b) : a < b => \case simulate p \with {
+      | (a', a'<b, fa'=fa) => rewriteI (inj _ _ fa'=fa) a'<b
+    }
+  } \where {
+    \use \level levelProp {X Y : Ordinal} (f g : Simulation X Y) : f = g => exts (equalValues f g)
+
+    \func equalValues {X Y : Ordinal} (f g : Simulation X Y) : ∀ a (f a = g a) =>
+        wf.elim (\lam a => f a = g a) \lam _ rec =>
+          <-ext \lam _ => (
+            \lam c<fa => \have (c', c'<a, fc'=c) => simulate c<fa
+                         \in rewriteI fc'=c $ rewrite (rec c' c'<a) (pres-< c'<a),
+            \lam c<ga => \have (c', c'<a, gc'=c) => simulate c<ga
+                         \in rewriteI gc'=c $ rewriteI (rec c' c'<a) (pres-< c'<a))
+
+    \func idSimulation {X : Ordinal} : Simulation X X =>
+      constructor id id \lam b<a => inP (_ , b<a, idp)
+
+    \func compSimulation {X Y Z : Ordinal} (g : Simulation X Y) (f : Simulation Y Z) : Simulation X Z \cowith
+      | func => f o g
+      | pres-< => pres-< o pres-<
+      | simulate' b<fga => \have (b', b'<ga, fb'=b) => simulate b<fga
+                                 | (b'', b''<a, gb''=b') => simulate b'<ga
+                           \in inP (b'', b''<a, pmap f gb''=b' *> fb'=b)
+
+    \func toEquiv {X Y : Ordinal} (f : Simulation X Y) (g : Simulation Y X) : Equiv f g => \new QEquiv {
+      | ret_f => equalValues (compSimulation f g) idSimulation
+      | f_sec => equalValues (compSimulation g f) idSimulation
+    }
+
+    \func toPath {X Y : Ordinal} (f : Simulation X Y) (g : Simulation Y X) : X = Y =>
+      exts (Equiv-to-= (toEquiv f g), \lam _ _ => ext (pres-<, reflect-<))
+  }
+  \open Simulation
+
+  \instance OrdPoset : Poset Ordinal
+    | <= => Simulation
+    | <=-refl => idSimulation
+    | <=-transitive => compSimulation
+    | <=-antisymmetric => toPath
+
+  -- Ord is itself an ordinal
+
+  \instance SliceOrd (X : Ordinal) (a : X) : Ordinal
+    | E => EImpl
+    | < => <Impl
+    | <-transitive => <-transitive
+    | wf => constructor \lam (x, x<a) => {?}
+    | <-ext => {?}
+    \where {
+      \func EImpl : \Set => \Sigma (x : X) (x < a)
+      \func <Impl (x y : EImpl) : \Type => x.1 < y.1
+      \func wf-helper : \Pi (x : X) (x<a : x < a) -> Acc (\lam x y => <Impl x y) (x, x<a) =>
+        wf.elim (\lam x => \Pi (x<a : x < a) -> Acc <Impl (x, x<a)) {?} {?} {?}
+    }
+
+  \record BoundedSimulation \extends Simulation {
+    | bound : Cod
+    | bound-< (x : Dom) : func x < bound
+    | <-bound (x : Cod) (p : x < bound) : Fib func x
+  } \where {
+    \use \level levelProp {X Y : Ordinal} (f g : BoundedSimulation X Y) : f = g => {?}
+--       exts (equalValues f g, <-ext \lam c => (
+--         \lam c<bf => \have (c', fc'=c) => <-bound c c<bf
+--                      \in rewriteI fc'=c $ rewrite (equalValues f g) (bound-< c'),
+--         \lam c<bg => \have (c', gc'=c) => <-bound c c<bg
+--                      \in rewriteI gc'=c $ rewrite (equalValues g f) (bound-< c')))
+--       }
+
+
+  }
+
+
+}
+
+\data POrd : \hType (\suc \lp)
+  | sup (I : \hType \lp) (x : I -> POrd)
+  | antisym {x y : POrd} (x<=y : x <= y) (y<=x : y <= x) : x = y
+  \where {
+    \truncated \data \infix 5 <= (x' y : POrd) : \Prop
+      | mk-<=' {I : \hType} {x : I -> POrd} (sup I x = x') (∀ (i : I) (x i < y))
+    \cons mk-<= {y : POrd} {I : \hType} {x : I -> POrd} (p : ∀ i (x i < y)) : sup I x <= y =>
+      mk-<=' {_} {y} {I} {x} idp p
+
+    \truncated \data \infix 5 < (x y' : POrd) : \Prop
+      | mk-<' {I : \hType} {y : I -> POrd} (sup I y = y') (i : I) (x <= y i)
+    \cons mk-< {x : POrd} {I : \hType} {y : I -> POrd} (i : I) (p : x <= y i) : x < sup I y =>
+      mk-<' {x} {_} {I} {y} idp i p
+
+    -- We need this to prove that POrd is a set
+    \func <=-refl {x : POrd} : x <= x \elim x
+      | sup A f => mk-<= (<-sup A f)
+    \func <-sup (A : \hType) (f : A -> POrd) (i : A) : f i < sup A f =>
+      mk-< i <=-refl
+
+    \record RecursionData (A : \Type) {
+      | \infix 5 <=A : A -> A -> \Prop
+      | \infix 5 <A : A -> A -> \Prop
+      | <=A-antisym {x y : A} : x <=A y -> y <=A x -> x = y
+      | A-sup (I : \hType) (x : I -> A) : A
+      | A-sup-<= (I : \hType) (x : I -> A) (y : A) (p : ∀ (i : I) (x i <A y)) : A-sup I x <=A y
+      | A-sup-< (x : A) (I : \hType) (y : I -> A) (i : I) (p : x <=A y i) : x <A A-sup I y
+
+      \sfunc f (x : POrd) : A \elim x
+        | sup I x => A-sup I \lam i => f (x i)
+        | antisym x<=y y<=x => <=A-antisym (f-pres-<= x<=y) (f-pres-<= y<=x)
+
+      \func f-pres-<= {x y : POrd} (x<=y : x <= y) : f x <=A f y => {?}
+    }
+  }

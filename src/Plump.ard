@@ -1,0 +1,37 @@
+\import Logic.Meta
+
+\data POrd : \hType (\suc \lp)
+  | sup (I : \hType \lp) (x : I -> POrd)
+  | antisym {x y : POrd} (x<=y : x <= y) (y<=x : y <= x) : x = y
+  \where {
+    \truncated \data \infix 5 <= (x' y : POrd) : \Prop
+      | mk-<=' {I : \hType} {x : I -> POrd} (sup I x = x') (∀ (i : I) (x i < y))
+    \cons mk-<= {y : POrd} {I : \hType} {x : I -> POrd} (p : ∀ i (x i < y)) : sup I x <= y =>
+    mk-<=' {_} {y} {I} {x} idp p
+
+    \truncated \data \infix 5 < (x y' : POrd) : \Prop
+      | mk-<' {I : \hType} {y : I -> POrd} (sup I y = y') (i : I) (x <= y i)
+    \cons mk-< {x : POrd} {I : \hType} {y : I -> POrd} (i : I) (p : x <= y i) : x < sup I y =>
+    mk-<' {x} {_} {I} {y} idp i p
+
+    -- We need this to prove that POrd is a set
+    \func <=-refl {x : POrd} : x <= x \elim x
+      | sup A f => mk-<= (<-sup A f)
+    \func <-sup (A : \hType) (f : A -> POrd) (i : A) : f i < sup A f =>
+      mk-< i <=-refl
+
+    \record RecursionData (A : \Type) {
+      | \infix 5 <=A : A -> A -> \Prop
+      | \infix 5 <A : A -> A -> \Prop
+      | <=A-antisym {x y : A} : x <=A y -> y <=A x -> x = y
+      | A-sup (I : \hType) (x : I -> A) : A
+      | A-sup-<= (I : \hType) (x : I -> A) (y : A) (p : ∀ (i : I) (x i <A y)) : A-sup I x <=A y
+      | A-sup-< (x : A) (I : \hType) (y : I -> A) (i : I) (p : x <=A y i) : x <A A-sup I y
+
+      \sfunc f (x : POrd) : A \elim x
+        | sup I x => A-sup I \lam i => f (x i)
+        | antisym x<=y y<=x => <=A-antisym (f-pres-<= x<=y) (f-pres-<= y<=x)
+
+      \func f-pres-<= {x y : POrd} (x<=y : x <= y) : f x <=A f y => {?}
+    }
+  }

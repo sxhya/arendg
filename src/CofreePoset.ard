@@ -1,0 +1,31 @@
+\import Category.Functor
+\import Function
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+\import Set.Category
+
+\func PosetalCoreflection (P : Preorder) : Poset P \cowith
+  | <= x y => \Sigma (x P.<= y) (y P.<= x -> x = y)
+  | <=-refl => (<=-refl, \lam _ => idp)
+  | <=-transitive x<=y y<=z => (x<=y.1 <=∘ y<=z.1, \lam z<=x => x<=y.2 (y<=z.1 <=∘ z<=x) *> y<=z.2 (z<=x <=∘ x<=y.1))
+  | <=-antisymmetric x<=y y<=x => x<=y.2 y<=x.1
+  \where {
+    \func idemp {P : Poset} : PosetalCoreflection P = P => exts (idp, \lam _ _ => exts (
+      \lam x<=y => x<=y.1,
+      \lam x<=y => (x<=y, <=-antisymmetric x<=y)))
+    \func counit : PreorderHom (PosetalCoreflection P) P \cowith
+      | func => id
+      | pres-<= x<=y => x<=y.1
+    \func universal {Q : Poset} (f : PreorderHom Q P) : PreorderHom Q (PosetalCoreflection P) \cowith
+      | func => f.func
+      | pres-<= x<=y => (f.pres-<= x<=y, \lam fy<=fx => {?})
+  }
+
+\record PreorderHom \extends SetHom, Functor {
+  \override Dom : Preorder
+  \override Cod : Preorder
+  | C => Dom
+  | D => Cod
+  | F => func
+}
