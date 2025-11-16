@@ -1,0 +1,114 @@
+\import Algebra.Algebra \hiding (homAlgebra)
+\import Algebra.Group.Category
+\import Algebra.Group.Symmetric
+\import Algebra.Module
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Algebra.Monoid.Category
+\import Algebra.Monoid.Sub
+\import Algebra.Pointed
+\import Algebra.Pointed.Category
+\import Algebra.Ring
+\import Algebra.Ring.Ideal
+\import Algebra.Ring.Local
+\import Algebra.Ring.RingHom
+\import Algebra.Semiring
+\import Data.Array
+\import Equiv
+\import Equiv.Sigma
+\import Function
+\import Function.Meta
+\import HLevel
+\import Logic
+\import Logic.Meta
+\import Paths
+\import Paths.Meta
+\import src.AlgebraHom
+\import src.FPAlgebra
+\open Ideal (closure-superset, closure1_LDiv)
+\open FactorRing (fequiv0)
+\open Monoid (Inv)
+
+\func Spec {R : CRing} (A : CAlgebra R) => AlgebraHom A ringAlgebra
+  \where {
+  \func to-ev-map (a : A) : Spec A -> R => \lam s => s a
+  \func to-ev-map-hom : LinearMap A (PowerLModule (Spec A) (RingLModule R)) \cowith
+    | func => to-ev-map
+    | func-+ => ext \lam _ => func-+
+    | func-*c => ext \lam _ => func-*c
+}
+
+\type isCoupledAlgebra {R : CRing} (A : CAlgebra R) => Equiv {A} {Spec A -> R} Spec.to-ev-map
+
+\class CoupledAlgebra \extends CAlgebra {
+  | ev-map-equiv : isCoupledAlgebra \this
+
+  \func focus : (Spec \this -> R) -> E => ev-map-equiv.ret
+  \lemma focus_beta (a : E) => ev-map-equiv.ret_f a
+  \lemma ev_focus {f : Spec \this -> R} => ev-map-equiv.f_ret f
+  \lemma focus_eta {f : Spec \this -> R} (s : Spec \this) : s (focus f) = f s => \lam i => ev_focus i s
+  \lemma ev_inj {a b : E} (p : ∀ (s : Spec \this) (s a = s b)) : a = b => ev-map-equiv.isInj $ ext p
+  \func focus-hom : LinearMap (PowerLModule (Spec \this) (RingLModule R)) \this focus \cowith
+    | func-+ => ev-map-equiv.isInj $
+      ev_focus *> inv (Spec.to-ev-map-hom.func-+ *> pmap2 (+ {PowerLModule (Spec \this) (RingLModule R)}) ev_focus ev_focus)
+    | func-*c => ev-map-equiv.isInj $
+      ev_focus *> inv (Spec.to-ev-map-hom.func-*c *> pmap (*c {PowerLModule (Spec \this) (RingLModule R)} _) ev_focus)
+
+  \func as-type-equality : (Spec \this -> R) = E => equiv= (symQEquiv ev-map-equiv)
+} \where {
+  \use \coerce make {R : CRing} {A : CAlgebra R} (p : isCoupledAlgebra A) : CoupledAlgebra R A \cowith
+    | CAlgebra => A
+    | ev-map-equiv => p
+}
+
+\class SQCRing \extends LocalCRing \where {
+  |
+}
+
+\lemma WeakNullstellensatz {R : NonZeroCRing} (A : CoupledAlgebra R) : Not (Spec A) <-> isProp A => (
+  \lam ns _ _ => A.ev_inj \lam s => absurd (ns s),
+  \lam p s => R.zro/=ide $ inv func-zro <* pmap s (p 0 1) *> func-ide)
+  \where \lemma alt (A : CoupledAlgebra R) : Not (Spec A) <-> 0 ={A} 1 => <->trans (WeakNullstellensatz A) (
+    \lam p => p 0 1, \lam p _ _ => Semiring.trivial p)
+
+\lemma denialField {R : NonZeroCRing} (x : R)
+                   (A-coupled : isCoupledAlgebra (FactorAlgebra (Ideal.closure1 x))) : x /= 0 <-> Inv x =>
+  (aux 0 3, aux 3 0)
+  \where {
+    \open FactorRing
+    \open AlgebraHom
+    \open Monoid.Inv
+    \open FactorAlgebra
+
+    \func A => CoupledAlgebra.make A-coupled
+    \func I => Ideal.closure1 x
+    \lemma aux : TFAE (x /= 0, Not (Spec A), I 1, Inv x) => TFAE.cycle (
+      \lam p s => p (section->Is0 s (closure-superset {_} {_} {\lam _ => _} ())),
+      unfequiv0 o inv o (WeakNullstellensatz.alt A).1,
+      \lam p => \have (inP l) => closure1_LDiv.1 p \in ldiv l,
+      R.inv-nonZero)
+  }
+
+\lemma kockField {R : LocalCRing} {n : Nat} (l : Array R n)
+                 (A-coupled : isCoupledAlgebra (FactorAlgebra (Ideal.closure l)))
+  : Not (∀ (x : l) (x = 0)) <-> ∃ (x : l) (Inv x) =>
+  (aux 0 3, aux 3 0)
+  \where {
+    \open DArray
+    \open FactorAlgebra
+    \open FactorRing
+    \open Monoid.Inv
+
+    \func A => CoupledAlgebra.make A-coupled
+    \func I => Ideal.closure l
+    \lemma aux : TFAE (Not (∀ (x : l) (x = 0)), Not (Spec A), I 1, ∃ (x : l) (Inv x)) => TFAE.cycle (
+      \lam p s => p \lam j => section->Is0 s (closure-superset {_} {_} {l} j),
+      unfequiv0 o inv o (WeakNullstellensatz.alt A).1,
+      \lam (inP (c, p)) => \have (inP (j, q)) => R.sum1Array _ (inv p)
+                           \in inP ((c j).2, cfactor-right q),
+      \lam (inP (j, a)) p => R.inv-nonZero a (p j))
+  }
+
+\lemma nilpotentInfinitesimal {R : NonZeroCRing} {x : R}
+                              (A-coupled : isCoupledAlgebra (LocalizationAlgebra (SubMonoid.powers x)))
+  : => {?}

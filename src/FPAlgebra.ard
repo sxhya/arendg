@@ -1,0 +1,73 @@
+\import Algebra.Algebra \hiding (homAlgebra)
+\import Algebra.Group.Sub
+\import Algebra.Monoid
+\import Algebra.Monoid.Sub
+\import Algebra.Ring
+\import Algebra.Ring.Category
+\import Algebra.Ring.Ideal
+\import Algebra.Ring.Localization
+\import Algebra.Ring.MPoly
+\import Algebra.Ring.Poly
+\import Category
+\import Equiv (ESEquiv)
+\import Function.Meta
+\import Logic.Meta
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\import Set.Fin
+\import src.AlgebraHom
+\import src.SQC
+
+\class FPAlgebra \extends CAlgebra {
+
+} \where {
+  \open Ideal
+  \record FinPresentation {R : CRing} (A : CAlgebra R) {
+    | generators : Array A
+    | relations : Array (MPoly (Fin generators.len) R)
+    | correct : ∀ (r : relations) (generated-map A generators r = 0)
+    | complete : ESEquiv {FactorAlgebra (MPoly (Fin generators.len) R) (closure relations)} {A} $
+      factor-lift (mPolyMapEvalRingHom coefHom generators) \lam {x} d =>
+        closure-univ {_} {_} {relations} {{?}} {?} {x} d
+
+  } \where {
+    \func generated-map {R : CRing} (A : CAlgebra R) (generators : Array A) => \new AlgebraHom {
+      | RingHom => mPolyMapEvalRingHom coefHom generators
+      | func-*c => {?}
+    }
+      \where {
+        \func presented-map (relations : Array (MPoly (Fin generators.len) R))
+          : AlgebraHom (FactorAlgebra (MPoly (Fin generators.len) R) (closure relations)) A =>
+          factor-lift-alg-hom (generated-map A generators) {?}
+      }
+  }
+}
+
+\instance FactorAlgebra {R : CRing} (A : CAlgebra R) (I : Ideal A) : CAlgebra R {| Ring => FactorRing I} =>
+  homAlgebra (factorHom RingCat.∘ A.coefHom)
+  \where {
+    \open FactorRing
+    \lemma section->Is0 {I : Ideal R} (s : Spec (FactorAlgebra ringAlgebra I)) {x : R} (Ix : I x) : x = 0 =>
+      x         ==< inv (s.func-coefMap x) >==
+      s (inF x) ==< pmap s (fequiv0 Ix) >==
+      s 0       ==< s.func-zro >==
+      R.zro    `qed
+  }
+
+\func factor-lift-alg-hom {R : CRing} {A : CAlgebra R} {I : Ideal A} {S : CAlgebra R}
+                          (f : AlgebraHom A S) (p : \Pi {a : A} -> I a -> f a = 0)
+  : AlgebraHom (FactorAlgebra A I) S \cowith
+  | RingHom => factor-lift f p
+  | func-*c {_} {in~ a} => rewrite (coefMap_*c, inv *c-comm-left, ide-left) f.func-*c
+
+\instance LocalizationAlgebra {R : CRing} (S : SubMonoid R) : CAlgebra R {| Ring => LocRing S} =>
+    more-generally (localization S)
+  \where {
+    \func more-generally {R' : CRing} (isLoc : Localization R S R') : CAlgebra R {| Ring => R' } => homAlgebra isLoc.inL
+
+    \open Monoid
+    \open localization
+    \lemma section->Inv (s : Spec (LocalizationAlgebra S)) {x : R} (Sx : S x) : Inv x =>
+      transport Inv (s.func-coefMap x) (s.func-Inv (elem-inv x Sx))
+  }

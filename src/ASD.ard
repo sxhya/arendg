@@ -1,0 +1,44 @@
+\import Equiv
+\import Function.Meta
+\import Logic.Meta
+\import Meta
+\import Operations
+\import Order.Lattice
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+
+\class Phoa \extends Bounded.DistributiveLattice {
+  | phoa : \Pi (f : E -> E) (x : E) -> f x = f bottom ∨ x ∧ f top
+
+  \lemma E-endo-monotone (f : E -> E) {x y : E} : x <= y -> f x <= f y => \lam x<=y =>
+    run {rewrite (phoa f x), rewrite (phoa f y), join-monotone <=-refl, meet-monotone x<=y <=-refl}
+
+  \func E-endo-equiv-interval : Equiv {\Sigma (x y : E) (x <= y)} {E -> E} =>
+    \new QEquiv {
+      | f (x, y, _) t => x ∨ t ∧ y
+      | ret f => (f bottom, f top, E-endo-monotone f {bottom} {top} top-univ)
+      | f_sec f => ext \lam t => inv (phoa f t)
+      | ret_f (x, y, x<=y) => ext (
+        x ∨ (bottom ∧ y) ==< pmap (x ∨) (meet_<= bottom-univ) >==
+        x ∨ bottom       ==< join-comm >==
+        bottom ∨ x       ==< join_<= bottom-univ >==
+        x               `qed,
+        x ∨ (top ∧ y) ==< pmap (x ∨) meet-comm >==
+        x ∨ (y ∧ top) ==< pmap (x ∨) (meet_<= top-univ) >==
+        x ∨ y         ==< join_<= x<=y >==
+        y            `qed)
+    }
+
+  -- Can I characterize the binary functions E -> E -> E?
+  \lemma E-endo2-monotone (f : E -> E -> E) (x y z w : E) : x <= y -> z <= w -> f x z <= f y w =>
+    \lam x<=y z<=w => E-endo-monotone (f x) z<=w <=∘ E-endo-monotone (\lam t => f t w) x<=y
+
+  -- I can generalize this to all n-ary endofunctions
+  \lemma E-nary-endo-monotone (n : Nat) (f : Array E n -> E) (xs ys : Array E n)
+                              (xs<=ys : DArray (\lam i => xs i <= ys i)) : f xs <= f ys \elim n, xs, ys, xs<=ys
+    | 0, nil, nil, nil => <=-refl
+    | suc n, x :: xs, y :: ys, x<=y :: xs<=ys =>
+      E-endo-monotone (\lam t => f (t :: xs)) x<=y <=∘ E-nary-endo-monotone n (\lam ts => f (y :: ts)) xs ys xs<=ys
+
+}

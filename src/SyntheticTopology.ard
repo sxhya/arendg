@@ -1,0 +1,73 @@
+\import Data.Array
+\import Data.Sigma
+\import Equiv
+\import Equiv.Sigma
+\import Equiv.Univalence
+\import Function.Meta
+\import Logic
+\import Logic.Meta
+\import Operations
+\import Paths
+\import Paths.Meta
+\import Set
+\import Set.Subset
+
+\class Dominance {
+  | isOpen (u : \Prop) : \Prop
+  | unit-isOpen : isOpen (\Sigma)
+  | prod-isOpen {u : \Prop} {v : u -> \Prop} : isOpen u -> (\Pi (t : u) -> isOpen (v t)) -> isOpen (\Sigma (t : u) (v t))
+
+  \class OpenProp {S : Dominance} (u : \Prop) (OpenProp-pi : S.isOpen u) \where {
+    \instance OpenPropUnit : OpenProp (\Sigma)
+      | OpenProp-pi => unit-isOpen
+
+    \instance OpenPropSigma {u : OpenProp} {v : u -> OpenProp} : OpenProp (\Sigma (t : u) (v t))
+      | OpenProp-pi => prod-isOpen OpenProp-pi \lam _ => OpenProp-pi
+  }
+}
+
+\func test {A : \Type} (a b c : A) : Array A 3 => (a, b, c)
+
+-- \class SynthTop {
+--   | isTestProp : \Prop -> \Prop
+--
+--   \class TestProp {st : SynthTop} (\classifying t : \Prop) {
+--     | TestProp-pi : isTestProp t
+--   }
+--
+--   \type isOpenProp (u : \Prop) => ∀ {t : isTestProp} (isTestProp (u ⨯ t)) \where {
+--     \func isOpenProduct : ∀ {u v : isOpenProp} (isOpenProp (u ⨯ v)) =>
+--       \lam u-open v-open t-test =>
+--           transport isTestProp (ext (\lam (a, (b, c)) => ((a, b), c), \lam ((a, b), c) => (a, (b, c)))) $
+--           u-open $ v-open $ t-test
+--     \func isOpenUnit : isOpenProp (\Sigma) => \lam t-test =>
+--         transportInv isTestProp (equiv= (contr-left unit-isContr)) t-test
+--   }
+--
+--   \class OpenProp {st : SynthTop} (\classifying u : \Prop) {
+--       | OpenProp-pi : SynthTop.isOpenProp u
+--   } \where {
+--     \instance UnitOpenProp {_ : SynthTop} : OpenProp (\Sigma) \cowith
+--       | OpenProp-pi => {?}
+--     \instance ProductOpenProp {_ : SynthTop} {u v : OpenProp} : OpenProp (u ⨯ v) \cowith
+--       | OpenProp-pi => {?}
+--   }
+--
+--   \type isClosedProp {_ : SynthTop} (f : \Prop) => ∀ (t : TestProp) (isTestProp (f -> t))
+--   \class ClosedProp {st : SynthTop} (\classifying f : \Prop) {
+--     | ClosedProp-pi : isClosedProp f
+--   }
+--
+--   \class TestSubset {st : SynthTop} (X : \Type) (\classifying S : Set X) {
+--     | Test-pi (x : X) : isTestProp (S x)
+--   }
+--
+--   \class OpenSubset {st : SynthTop} (X : \Type) (\classifying S : Set X) {
+--     | Open-pi (x : X) : isOpenProp (S x)
+--   }
+--
+--   \class ClosedSubset {st : SynthTop} (X : \Type) (\classifying S : Set X) {
+--     | Closed-pi (x : X) : isClosedProp (S x)
+--   }
+--
+-- }

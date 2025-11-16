@@ -1,0 +1,10 @@
+\import Category
+\import Data.Array
+
+\class Premulticat \extends Precat {
+  | MHom : Array Ob -> Ob -> \Set hom
+  | Hom X Y => MHom (X :: nil) Y
+  | \infixl 8 m-o {Xss : Array (Array Ob)} {Ys : Array Ob Xss.len} {Z : Ob}
+    : MHom Ys Z -> DArray (\lam i => MHom (Xss i) (Ys i)) -> MHom (Big (++) nil Xss) Z
+  | m-id-left {X : Array Ob} {Y : Ob} {f : MHom X Y} : Path (\lam i => MHom {?} Y) {?} {?}
+}

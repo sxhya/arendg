@@ -1,0 +1,39 @@
+\import Algebra.Algebra \hiding (homAlgebra)
+\import Algebra.Module
+\import Algebra.Module.Category
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Algebra.Ring.Category
+\import Algebra.Ring.RingHom
+\import Category
+\import Function.Meta
+\import Paths
+\import Paths.Meta
+
+\func homAlgebra {R E : CRing} (f : RingHom R E) : CAlgebra \cowith
+  | CRing => E
+  | LModule => homLModule f
+  | *c-comm-left => inv *-assoc
+  | coefMap => f
+  | coefMap_*c => inv ide-right
+
+\func ringAlgebra {R : CRing} : CAlgebra R
+  => homAlgebra (RingCat.id R)
+
+\record AlgebraHom \extends LinearMap, RingHom {
+  \override R : CRing
+  \override Dom : AAlgebra R
+  \override Cod : AAlgebra R
+
+  \lemma func-coefMap (r : R) : func (coefMap r) = coefMap r =>
+    rewrite (coefMap_*c, coefMap_*c) $ func-*c *> pmap (r *c) func-ide
+} \where {
+  \func id {R : CRing} {A : AAlgebra R} : AlgebraHom A A \cowith
+    | RingHom => RingCat.id A
+    | func-*c => idp
+
+  \func coefHom {R : CRing} {A : AAlgebra R} : AlgebraHom ringAlgebra A \cowith
+    | RingHom => A.coefHom
+    | func-*c => rewrite (coefMap_*c, *c-assoc, coefMap_*c) idp
+}
