@@ -1,0 +1,12 @@
+\import Logic.Meta
+\import Paths
+\import Paths.Meta
+
+\func huh? {X : \Type} (a b : Fin 0 -> X) : a = b => {?}
+  \where {
+    \open DArray (at)
+
+    \func to : Array X 0 -> Fin 0 -> X => \lam l => l
+    \func fro : (Fin 0 -> X) -> Array X 0 => \lam l => l
+    \func to-fro : ∀ l (to (fro l) = l) => idpe
+  }
