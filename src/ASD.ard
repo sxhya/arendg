@@ -8,11 +8,11 @@
 \import Paths
 \import Paths.Meta
 
-\class Phoa \extends Bounded.DistributiveLattice {
+\class Phoa \extends BoundedDistributiveLattice {
   | phoa : \Pi (f : E -> E) (x : E) -> f x = f bottom ∨ x ∧ f top
 
   \lemma E-endo-monotone (f : E -> E) {x y : E} : x <= y -> f x <= f y => \lam x<=y =>
-    run {rewrite (phoa f x), rewrite (phoa f y), join-monotone <=-refl, meet-monotone x<=y <=-refl}
+    run {rewrite (phoa f x), rewrite (phoa f y), JoinSemilattice.join-monotone <=-refl, MeetSemilattice.meet-monotone x<=y <=-refl}
 
   \func E-endo-equiv-interval : Equiv {\Sigma (x y : E) (x <= y)} {E -> E} =>
     \new QEquiv {

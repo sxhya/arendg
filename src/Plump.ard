@@ -16,9 +16,7 @@
 
     -- We need this to prove that POrd is a set
     \func <=-refl {x : POrd} : x <= x \elim x
-      | sup A f => mk-<= (<-sup A f)
-    \func <-sup (A : \hType) (f : A -> POrd) (i : A) : f i < sup A f =>
-      mk-< i <=-refl
+      | sup A f => mk-<= (\lam i => mk-< i <=-refl)
 
     \record RecursionData (A : \Type) {
       | \infix 5 <=A : A -> A -> \Prop

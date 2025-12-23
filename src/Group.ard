@@ -1,14 +1,15 @@
 \import Algebra.Group (Group \as AbsGroup)
-\import Algebra.Group.Category (GroupHom \as AbsGroupHom)
+\import Algebra.Group.GroupHom (GroupHom \as AbsGroupHom)
+\import Algebra.Group.GroupCategory
 \import Category (Cat)
 \import Equiv
 \import Function
 \import Function.Meta
-\import HLevel
 \import Homotopy.Connected
 \import Homotopy.Pointed
 \import Logic
 \import Logic.Meta
+\import Logic.Unique
 \import Paths
 \import Paths.Meta
 \import Set.Hedberg
@@ -49,7 +50,7 @@
         }
         | contraction _ => exts (f' idp, \lam p => simp_coe $ inv (f'-pres-*> p idp))
 
-      \func Cs : \Pi (x : G) -> C x => elim-Contr _ CContr
+      \func Cs : \Pi (x : G) -> C x => infGroup.elim-Contr _ CContr
 
       \func fun : G -> X => \lam x => C.y {Cs x}
 
@@ -87,30 +88,30 @@
     | func-base : func base = base
   } \where {
     \use \level levelSet {X Y : Group} : isSet (GroupHom X Y) =>
+      \let
+        | R (f g : GroupHom X Y) => \Sigma (h : \Pi (x : X) -> f x = g x) (func-base = h base *> func-base)
+        | RisProp {f g : GroupHom X Y} (p q : R f g) : p = q => exts $ infGroup.elim-Prop _ $
+                                                                       Jl (\lam _ r => p.1 base *> r = q.1 base *> r -> p.1 base = q.1 base)
+                                                                           id g.func-base (inv p.2 *> q.2)
+        | Rrefl {f : GroupHom X Y} : R f f => (\lam _ => idp, inv (idp_*> _))
+      \in
       Set-lemma' R RisProp Rrefl \lam (h, p) => exts (h, p)
-      \where {
-        \func R (f g : GroupHom X Y) =>
-          \Sigma (h : \Pi (x : X) -> f x = g x) (func-base = h base *> func-base)
-        \func RisProp {f g : GroupHom X Y} (p q : R f g) : p = q => exts $ elim-Prop _ $
-          Jl (\lam _ r => p.1 base *> r = q.1 base *> r -> p.1 base = q.1 base)
-            id g.func-base (inv p.2 *> q.2)
-        \func Rrefl {f : GroupHom X Y} : R f f => (\lam _ => idp, inv (idp_*> _))
-      }
 
-    \use \coerce GroupHomTo->* {X Y : Group} (f : GroupHom X Y) : X ->* Y => (f , func-base)
+    \use \coerce GroupHomTo->* {X Y : Group} (f : GroupHom X Y) : X ->* Y => (f.func , {?})
     \use \coerce ->*ToGroupHom {X Y : Group} (f : X ->* Y) : GroupHom X Y => constructor f.1 f.2
     \func GroupHomEqv->* {X Y : Group} : Equiv {GroupHom X Y} {X ->* Y} =>
       \new QEquiv GroupHomTo->* ->*ToGroupHom idpe idpe
   }
 
-  \instance GroupCat : Cat Group
+-- See Algebra.Group.GroupCategory
+  {- \instance GroupCat : Cat Group
     | Hom X Y => GroupHom X Y
     | id => {?}
     | o => {?}
     | id-left => {?}
     | id-right => {?}
     | o-assoc => {?}
-    | univalence => {?}
+    | univalence => {?} -}
 
   \func LoopAbsGroup (X : Pointed \levels _ 1) : AbsGroup \cowith
     | E => base = {X} base

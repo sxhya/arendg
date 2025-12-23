@@ -4,10 +4,11 @@
 \import Algebra.Pointed
 \import Algebra.Ring
 \import Algebra.Ring.Local
+\import Algebra.Semiring
 \import Arith.Rat
-\import HLevel
 \import Logic
 \import Logic.Meta
+\import Logic.Unique
 \import Meta
 \import Order.LinearOrder
 \import Order.PartialOrder
@@ -34,19 +35,19 @@
 } \where {
   \record Nilpotent (R : Ring) {
     | \coerce x : R
-    | isNilpotent : IsNilpotent x
+    | isNilpotent : Ring.IsNilpotent x
   }
 
   \record NilpotentDeg (n : Nat) \extends Nilpotent {
-    | nilpotent : pow x n = zro
+    | nilpotent : Monoid.pow x n = zro
     | isNilpotent => inP (n, nilpotent)
 
-    \lemma sucNilpotent : pow x (suc n) = zro =>
+    \lemma sucNilpotent : Monoid.pow x (suc n) = zro =>
       rewrite nilpotent zro_*-left
 
   } \where {
     \func nilPotentSuc {R : Ring} {n : Nat} (x : NilpotentDeg n R) : NilpotentDeg (suc n) R =>
-      constructor x sucNilpotent
+      constructor x NilpotentDeg.sucNilpotent
 
     \func zroNilpotent {R : Ring} {n : Nat} : NilpotentDeg (suc n) R =>
       constructor zro zro_*-right

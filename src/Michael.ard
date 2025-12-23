@@ -8,7 +8,7 @@
   | +-comm {x y : E} : x + y = y + x
   | +-assoc {x y z : E} : (x + y) + z = x + (y + z)
   | ax-III (x : E) (y : Multiple x) : Multiple x (x + y)
-  | ax-V (x : E) (x /= 1) : ∃ (y : E) (Not (Multiple x y))
+  | ax-V (x : E) (x /= ide) : ∃ (y : E) (Not (Multiple x y))
   | ax-VI (x y : E) : x + y /= x
 
   \func ax-IV (x y z : E) (_ : x /= y) : x * z /= y * z => \lam _ =>

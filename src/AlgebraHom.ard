@@ -1,10 +1,10 @@
 \import Algebra.Algebra \hiding (homAlgebra)
 \import Algebra.Module
-\import Algebra.Module.Category
+\import Algebra.Module.ModuleCategory
 \import Algebra.Module.LinearMap
 \import Algebra.Monoid
 \import Algebra.Ring
-\import Algebra.Ring.Category
+\import Algebra.Ring.RingCategory
 \import Algebra.Ring.RingHom
 \import Category
 \import Function.Meta
@@ -18,8 +18,9 @@
   | coefMap => f
   | coefMap_*c => inv ide-right
 
-\func ringAlgebra {R : CRing} : CAlgebra R
-  => homAlgebra (RingCat.id R)
+-- Coincides with ringAlgebra from Algebra.Algebra
+{- \func ringAlgebra {R : CRing} : CAlgebra R
+  => homAlgebra (RingHom.id {R}) -}
 
 \record AlgebraHom \extends LinearMap, RingHom {
   \override R : CRing
@@ -30,7 +31,7 @@
     rewrite (coefMap_*c, coefMap_*c) $ func-*c *> pmap (r *c) func-ide
 } \where {
   \func id {R : CRing} {A : AAlgebra R} : AlgebraHom A A \cowith
-    | RingHom => RingCat.id A
+    | RingHom => RingHom.id {A}
     | func-*c => idp
 
   \func coefHom {R : CRing} {A : AAlgebra R} : AlgebraHom ringAlgebra A \cowith

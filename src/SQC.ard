@@ -1,14 +1,18 @@
 \import Algebra.Algebra \hiding (homAlgebra)
-\import Algebra.Group.Category
+\import Algebra.Group.GroupCategory
 \import Algebra.Group.Symmetric
 \import Algebra.Module
 \import Algebra.Module.LinearMap
+\import Algebra.Module.PowerLModule
 \import Algebra.Monoid
-\import Algebra.Monoid.Category
+\import Algebra.Monoid.MonoidCategory
+\import Algebra.Monoid.MonoidHom
 \import Algebra.Monoid.Sub
 \import Algebra.Pointed
-\import Algebra.Pointed.Category
+\import Algebra.Pointed.PointedCategory
+\import Algebra.Pointed.PointedHom
 \import Algebra.Ring
+\import Algebra.Ring.Factor
 \import Algebra.Ring.Ideal
 \import Algebra.Ring.Local
 \import Algebra.Ring.RingHom
@@ -18,13 +22,14 @@
 \import Equiv.Sigma
 \import Function
 \import Function.Meta
-\import HLevel
 \import Logic
 \import Logic.Meta
+\import Logic.TFAE
+\import Logic.Unique
 \import Paths
 \import Paths.Meta
-\import src.AlgebraHom
-\import src.FPAlgebra
+\import AlgebraHom
+\import FPAlgebra
 \open Ideal (closure-superset, closure1_LDiv)
 \open FactorRing (fequiv0)
 \open Monoid (Inv)
@@ -67,12 +72,12 @@
 
 \lemma WeakNullstellensatz {R : NonZeroCRing} (A : CoupledAlgebra R) : Not (Spec A) <-> isProp A => (
   \lam ns _ _ => A.ev_inj \lam s => absurd (ns s),
-  \lam p s => R.zro/=ide $ inv func-zro <* pmap s (p 0 1) *> func-ide)
-  \where \lemma alt (A : CoupledAlgebra R) : Not (Spec A) <-> 0 ={A} 1 => <->trans (WeakNullstellensatz A) (
-    \lam p => p 0 1, \lam p _ _ => Semiring.trivial p)
+  \lam p s => R.zro/=ide $ inv func-zro <* pmap s (p zro ide) *> func-ide)
+  \where \lemma alt (A : CoupledAlgebra R) : Not (Spec A) <-> zro ={A} ide => <->trans (WeakNullstellensatz A) (
+    \lam p => p zro ide, \lam p _ _ => Semiring.trivial p)
 
 \lemma denialField {R : NonZeroCRing} (x : R)
-                   (A-coupled : isCoupledAlgebra (FactorAlgebra (Ideal.closure1 x))) : x /= 0 <-> Inv x =>
+                   (A-coupled : isCoupledAlgebra (FactorAlgebra (Ideal.closure1 x))) : x /= zro <-> Inv x =>
   (aux 0 3, aux 3 0)
   \where {
     \open FactorRing
@@ -82,7 +87,7 @@
 
     \func A => CoupledAlgebra.make A-coupled
     \func I => Ideal.closure1 x
-    \lemma aux : TFAE (x /= 0, Not (Spec A), I 1, Inv x) => TFAE.cycle (
+    \lemma aux : TFAE (x /= zro, Not (Spec A), I ide, Inv x) => TFAE.cycle (
       \lam p s => p (section->Is0 s (closure-superset {_} {_} {\lam _ => _} ())),
       unfequiv0 o inv o (WeakNullstellensatz.alt A).1,
       \lam p => \have (inP l) => closure1_LDiv.1 p \in ldiv l,
@@ -99,7 +104,7 @@
     \open FactorRing
     \open Monoid.Inv
 
-    \func A => CoupledAlgebra.make A-coupled
+    \func A => CoupledAlgebra.make {R} A-coupled
     \func I => Ideal.closure l
     \lemma aux : TFAE (Not (∀ (x : l) (x = 0)), Not (Spec A), I 1, ∃ (x : l) (Inv x)) => TFAE.cycle (
       \lam p s => p \lam j => section->Is0 s (closure-superset {_} {_} {l} j),

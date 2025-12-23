@@ -3,7 +3,8 @@
 \import Order.PartialOrder
 \import Paths
 \import Paths.Meta
-\import Set.Category
+\import Set.SetCategory
+\import Set.SetHom
 
 \func PosetalCoreflection (P : Preorder) : Poset P \cowith
   | <= x y => \Sigma (x P.<= y) (y P.<= x -> x = y)
@@ -16,10 +17,15 @@
       \lam x<=y => (x<=y, <=-antisymmetric x<=y)))
     \func counit : PreorderHom (PosetalCoreflection P) P \cowith
       | func => id
-      | pres-<= x<=y => x<=y.1
+      | Func x<=y => x<=y.1
+      | Func-id => idp
+      | Func-o => idp
+
     \func universal {Q : Poset} (f : PreorderHom Q P) : PreorderHom Q (PosetalCoreflection P) \cowith
       | func => f.func
-      | pres-<= x<=y => (f.pres-<= x<=y, \lam fy<=fx => {?})
+      | Func x<=y => (f.Func x<=y, \lam fy<=fx => {?})
+      | Func-id => {?}
+      | Func-o => {?}
   }
 
 \record PreorderHom \extends SetHom, Functor {

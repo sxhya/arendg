@@ -1,4 +1,4 @@
 langVersion: 1.11
 sourcesDir: src
 dependencies: [arend-lib]
-binariesDir: ""
+binariesDir: bin
